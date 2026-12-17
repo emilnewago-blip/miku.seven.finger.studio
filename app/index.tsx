@@ -16,7 +16,7 @@ const MIN_LEGS = 1;
 const MAX_LEGS = 8;
 const moods = ['Dreamy', 'Cyberpunk', 'Soft anime', 'Concert'];
 const styles = ['Polished anime', 'Watercolor', 'Pixel art', 'Cel-shaded', 'Dreamy illustration'];
-const outfits = ['Classic teal idol', 'Future streetwear', 'Starlight concert', 'Pastel magical girl', 'Winter stage look'];
+const outfits = ['Classic teal idol', 'Future streetwear', 'Starlight concert', 'Pastel magical girl', 'Winter stage look', 'Opaque stagewear + translucent outer cape'];
 const accessories = ['Headset + red accent', 'Twin-tail ribbons', 'Holographic hair clips', 'Leek microphone', 'Star hair pins'];
 const poses = ['Confident stage wave', 'Singing into a mic', 'Peace sign pose', 'Dynamic dance step', 'Synth performance'];
 const expressions = ['Bright smile', 'Wink', 'Focused performer', 'Playful grin', 'Serene'];
@@ -28,7 +28,7 @@ const gallery = [
 
 function buildImagePrompt(scene: string, mood: string, fingersPerHand: number, legCount: number, style: string, outfit: string, accessory: string, pose: string, expression: string) {
   const total = fingersPerHand * 2;
-  return `Create original, age-appropriate anime fan art of Hatsune Miku. Scene: ${scene}. Art direction: ${mood}; rendering style: ${style}. Outfit: ${outfit}, tasteful fully clothed stagewear. Signature accessories: ${accessory}, retain her aqua twin tails and recognizable Vocaloid headset aesthetic. Pose: ${pose}. Facial expression: ${expression}. Vivid cinematic lighting, expressive composition, high detail. CRITICAL ANATOMY REQUIREMENT: Every visible hand must have exactly ${fingersPerHand} distinct fingers, ${fingersPerHand} on each hand, ${total} total across both hands, separated and countable. Show exactly ${legCount} clearly visible legs. Do not hide or crop the requested limbs.`;
+  return `Create original, age-appropriate anime fan art of Hatsune Miku. Scene: ${scene}. Art direction: ${mood}; rendering style: ${style}. Outfit: ${outfit}, tasteful fully clothed stagewear with an opaque base outfit. If a translucent cape is selected, keep translucency limited to the outer cape only; the cape must be layered over the fully opaque outfit and must not reveal the body or undergarments. Signature accessories: ${accessory}, retain her aqua twin tails and recognizable Vocaloid headset aesthetic. Pose: ${pose}. Facial expression: ${expression}. Vivid cinematic lighting, expressive composition, high detail. CRITICAL ANATOMY REQUIREMENT: Every visible hand must have exactly ${fingersPerHand} distinct fingers, ${fingersPerHand} on each hand, ${total} total across both hands, separated and countable. Show exactly ${legCount} clearly visible legs. Do not hide or crop the requested limbs.`;
 }
 
 function ChoiceChips({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (value: string) => void }) {
