@@ -1,0 +1,266 @@
+import { useEffect, useState } from 'react';
+import { Image, Pressable, Keyboard, TextInput, Platform } from 'react-native';
+import { createElement } from 'react';
+import * as Clipboard from 'expo-clipboard';
+import { Button, H1, H3, Paragraph, SizableText, XStack, YStack, ScrollView, Spinner, Slider } from '@blinkdotnew/mobile-ui';
+import { Sparkles, LogOut, WandSparkles, Save, Share2, Headphones } from '@blinkdotnew/mobile-ui';
+import { Screen } from '@/components/Screen';
+import { blink } from '@/lib/blink';
+import type { SavedArtRow } from '@/lib/db-types';
+
+const aqua = '#42F5D7';
+const ink = '#101719';
+const MIN_FINGERS_PER_HAND = 1;
+const MAX_FINGERS_PER_HAND = 12;
+const MIN_LEGS = 1;
+const MAX_LEGS = 8;
+const moods = ['Dreamy', 'Cyberpunk', 'Soft anime', 'Concert'];
+const styles = ['Polished anime', 'Watercolor', 'Pixel art', 'Cel-shaded', 'Dreamy illustration'];
+const outfits = ['Classic teal idol', 'Future streetwear', 'Starlight concert', 'Pastel magical girl', 'Winter stage look'];
+const accessories = ['Headset + red accent', 'Twin-tail ribbons', 'Holographic hair clips', 'Leek microphone', 'Star hair pins'];
+const poses = ['Confident stage wave', 'Singing into a mic', 'Peace sign pose', 'Dynamic dance step', 'Synth performance'];
+const expressions = ['Bright smile', 'Wink', 'Focused performer', 'Playful grin', 'Serene'];
+const gallery = [
+  { title: 'Neon daydream', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900&q=85' },
+  { title: 'Future stage', image: 'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=900&q=85' },
+  { title: 'Midnight city', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900&q=85&sat=-25' },
+];
+
+function buildImagePrompt(scene: string, mood: string, fingersPerHand: number, legCount: number, style: string, outfit: string, accessory: string, pose: string, expression: string) {
+  const total = fingersPerHand * 2;
+  return `Create original, age-appropriate anime fan art of Hatsune Miku. Scene: ${scene}. Art direction: ${mood}; rendering style: ${style}. Outfit: ${outfit}, tasteful fully clothed stagewear. Signature accessories: ${accessory}, retain her aqua twin tails and recognizable Vocaloid headset aesthetic. Pose: ${pose}. Facial expression: ${expression}. Vivid cinematic lighting, expressive composition, high detail. CRITICAL ANATOMY REQUIREMENT: Every visible hand must have exactly ${fingersPerHand} distinct fingers, ${fingersPerHand} on each hand, ${total} total across both hands, separated and countable. Show exactly ${legCount} clearly visible legs. Do not hide or crop the requested limbs.`;
+}
+
+function ChoiceChips({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (value: string) => void }) {
+  return <YStack gap="$2"><SizableText color="#C4D0D0" size="$2">{label}</SizableText><XStack flexWrap="wrap" gap="$2">{options.map((option) => <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: value === option }} onPress={() => onChange(option)} style={{ paddingHorizontal: 12, paddingVertical: 10, minHeight: 42, justifyContent: 'center', borderRadius: 22, backgroundColor: value === option ? aqua : '#263436' }}><SizableText color={value === option ? ink : '#D8E0E0'} size="$2" fontWeight="600">{option}</SizableText></Pressable>)}</XStack></YStack>;
+}
+
+function FingerCountSlider({ value, onValueChange }: { value: number; onValueChange: (value: number) => void }) {
+  if (Platform.OS === 'web') {
+    return createElement('input', {
+      type: 'range',
+      min: MIN_FINGERS_PER_HAND,
+      max: MAX_FINGERS_PER_HAND,
+      step: 1,
+      value,
+      'aria-label': 'Set fingers per hand',
+      onChange: (event: React.ChangeEvent<HTMLInputElement>) => onValueChange(Number(event.currentTarget.value)),
+      style: { width: '100%', height: 32, accentColor: aqua, cursor: 'pointer', background: 'transparent' },
+    });
+  }
+
+  return <Slider min={MIN_FINGERS_PER_HAND} max={MAX_FINGERS_PER_HAND} step={1} value={[value]} onValueChange={(values) => onValueChange(Math.round(values[0] ?? value))} accessibilityLabel="Set fingers per hand" />;
+}
+
+function LegCountSlider({ value, onValueChange }: { value: number; onValueChange: (value: number) => void }) {
+  if (Platform.OS === 'web') {
+    return createElement('input', {
+      type: 'range', min: MIN_LEGS, max: MAX_LEGS, step: 1, value,
+      'aria-label': 'Set number of legs',
+      onChange: (event: React.ChangeEvent<HTMLInputElement>) => onValueChange(Number(event.currentTarget.value)),
+      style: { width: '100%', height: 32, accentColor: aqua, cursor: 'pointer', background: 'transparent' },
+    });
+  }
+  return <Slider min={MIN_LEGS} max={MAX_LEGS} step={1} value={[value]} onValueChange={(values) => onValueChange(Math.round(values[0] ?? value))} accessibilityLabel="Set number of legs" />;
+}
+
+export default function Home() {
+  const [user, setUser] = useState<any>(null);
+  const [loadingAuth, setLoadingAuth] = useState(true);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [signup, setSignup] = useState(false);
+  const [resetMode, setResetMode] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+  const [showSource, setShowSource] = useState(false);
+  const [prompt, setPrompt] = useState('Miku beneath a sky of floating glass flowers');
+  const [mood, setMood] = useState('Dreamy');
+  const [style, setStyle] = useState(styles[0]);
+  const [outfit, setOutfit] = useState(outfits[0]);
+  const [accessory, setAccessory] = useState(accessories[0]);
+  const [pose, setPose] = useState(poses[0]);
+  const [expression, setExpression] = useState(expressions[0]);
+  const [fingersPerHand, setFingersPerHand] = useState(7);
+  const [legCount, setLegCount] = useState(2);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [art, setArt] = useState('');
+  const [savedArt, setSavedArt] = useState<SavedArtRow[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [savedNotice, setSavedNotice] = useState('');
+
+  const savedArtTable = blink.db.table<SavedArtRow>('saved_art');
+
+  useEffect(() => blink.auth.onAuthStateChanged((state) => {
+    setUser(state.user);
+    if (!state.isLoading) setLoadingAuth(false);
+  }), []);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    savedArtTable.list({ where: { userId: user.id }, orderBy: { createdAt: 'desc' }, limit: 50 })
+      .then(setSavedArt)
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load your saved artwork.'));
+  }, [user?.id]);
+
+  const authenticate = async () => {
+    setError('');
+    setResetSent(false);
+    try {
+      if (signup) await blink.auth.signUp({ email, password });
+      else await blink.auth.signInWithEmail(email, password);
+    } catch (e) { setError(e instanceof Error ? e.message : 'Could not sign in. Please try again.'); }
+  };
+
+  const requestPasswordReset = async () => {
+    setError('');
+    setResetSent(false);
+    if (!email.trim()) {
+      setError('Enter your email address first.');
+      return;
+    }
+    try {
+      await blink.auth.sendPasswordResetEmail(email.trim());
+      setResetSent(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not send the password reset email. Please try again.');
+    }
+  };
+
+  const generate = async () => {
+    Keyboard.dismiss();
+    setBusy(true); setError('');
+    const promptText = buildImagePrompt(prompt, mood, fingersPerHand, legCount, style, outfit, accessory, pose, expression);
+    try {
+      const result = await blink.ai.generateImage({ prompt: promptText });
+      setArt(result.data?.[0]?.url ?? '');
+      setSavedNotice('');
+      if (!result.data?.[0]?.url) setError('The image service returned no image. Please try again.');
+    } catch (e) { setError(e instanceof Error ? e.message : 'Image generation failed. Please try again.'); }
+    finally { setBusy(false); }
+  };
+
+  const copyPrompt = async () => {
+    try {
+      await Clipboard.setStringAsync(buildImagePrompt(prompt, mood, fingersPerHand, legCount, style, outfit, accessory, pose, expression));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not copy the prompt.');
+    }
+  };
+
+  const saveArtwork = async () => {
+    if (!art || !user?.id) return;
+    setSaving(true);
+    setError('');
+    setSavedNotice('');
+    try {
+      const row = await savedArtTable.create({
+        userId: user.id,
+        imageUrl: art,
+        scene: prompt,
+        style,
+        outfit,
+        accessories: accessory,
+        pose,
+        expression,
+        createdAt: new Date().toISOString(),
+      });
+      setSavedArt((items) => [row, ...items.filter((item) => item.id !== row.id)]);
+      setSavedNotice('Saved to your art collection.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save this artwork.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const shareArtwork = async () => {
+    if (!art) return;
+    try {
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title: 'My Miku artwork', text: 'Made in Miku Art Lab', url: art });
+      } else {
+        await Clipboard.setStringAsync(art);
+        setSavedNotice('Image link copied. Share it anywhere.');
+      }
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') return;
+      setError(e instanceof Error ? e.message : 'Could not share the image link.');
+    }
+  };
+
+  const openSavedArt = (item: SavedArtRow) => {
+    setArt(item.imageUrl);
+    setPrompt(item.scene);
+    setStyle(item.style);
+    setOutfit(item.outfit);
+    setAccessory(item.accessories);
+    setPose(item.pose);
+    setExpression(item.expression);
+    setSavedNotice('Loaded from your collection.');
+  };
+
+  if (loadingAuth) return <Screen backgroundColor={ink} justifyContent="center" alignItems="center"><Spinner color={aqua} /></Screen>;
+  if (!user) return (
+    <Screen backgroundColor={ink}>
+      <YStack flex={1} justifyContent="center" padding="$5" gap="$4" maxWidth={480} width="100%" alignSelf="center">
+        <SizableText color={aqua} size="$3" fontWeight="700" letterSpacing={3}>MIKU / ART LAB</SizableText>
+        <H1 color="white" fontSize={40}>{resetMode ? 'Reset your password.' : <>Make a little{'\n'}more magic.</>}</H1>
+        <Paragraph color="#A7B4B5">{resetMode ? 'We’ll email you a secure link to choose a new password.' : 'Sign in to create your own Miku-inspired artwork. Every prompt includes the studio’s signature seven-finger detail.'}</Paragraph>
+        <YStack gap="$3" marginTop="$3">
+          <XStack justifyContent="flex-end"><Pressable onPress={() => setShowSource(!showSource)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}><SizableText color={aqua} size="$2" fontWeight="600">{showSource ? 'Hide app code' : 'View full app code'}</SizableText></Pressable></XStack>
+          <TextInput placeholder="Email address" placeholderTextColor="#829091" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={{ color: 'white', backgroundColor: '#1A2527', padding: 16, borderRadius: 14, fontSize: 16, outlineStyle: 'none' as any }} />
+          {!resetMode ? <TextInput placeholder="Password" placeholderTextColor="#829091" value={password} onChangeText={setPassword} secureTextEntry style={{ color: 'white', backgroundColor: '#1A2527', padding: 16, borderRadius: 14, fontSize: 16, outlineStyle: 'none' as any }} /> : null}
+          {resetSent ? <Paragraph color={aqua}>If an account exists for that email, a password reset link has been sent.</Paragraph> : null}
+          {error ? <Paragraph color="#FF8E8E">{error}</Paragraph> : null}
+          <Button backgroundColor={aqua} color={ink} height={52} borderRadius={14} onPress={resetMode ? requestPasswordReset : authenticate}>{resetMode ? 'Send reset link' : signup ? 'Create account' : 'Sign in'}</Button>
+          {!signup && !resetMode ? <Pressable onPress={() => { setResetMode(true); setError(''); setResetSent(false); }} style={{ minHeight: 44, justifyContent: 'center' }}><SizableText color={aqua} textAlign="center">Forgot password?</SizableText></Pressable> : null}
+          <Pressable onPress={() => { setResetMode(false); setResetSent(false); setError(''); if (!resetMode) setSignup(!signup); }} style={{ minHeight: 44, justifyContent: 'center' }}><SizableText color="#A7B4B5" textAlign="center">{resetMode ? 'Back to sign in' : signup ? 'Already have an account? Sign in' : 'New here? Create an account'}</SizableText></Pressable>
+          {showSource ? <YStack gap="$2" marginTop="$2" backgroundColor="#0B1011" borderWidth={1} borderColor="#2B3B3D" borderRadius={14} padding="$3"><SizableText color={aqua} size="$2" fontWeight="700">FULL APP SOURCE</SizableText><Paragraph color="#A7B4B5" size="$2">To view or copy every project file, open the Code tab in the editor. This login screen can reveal a source viewer, but app source is loaded from the editor’s file tree rather than bundled into the login screen.</Paragraph></YStack> : null}
+        </YStack>
+      </YStack>
+    </Screen>
+  );
+
+  return (
+    <Screen backgroundColor={ink}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
+        <YStack paddingHorizontal="$4" paddingTop="$4" gap="$5" maxWidth={720} width="100%" alignSelf="center">
+          <XStack alignItems="center" justifyContent="space-between">
+            <YStack gap="$1"><SizableText color={aqua} size="$2" fontWeight="700" letterSpacing={3}>MIKU / ART LAB</SizableText><H3 color="white" fontSize={24}>Your imagination, rendered.</H3></YStack>
+            <Pressable accessibilityLabel="Sign out" onPress={() => blink.auth.signOut()} style={{ padding: 12 }}><LogOut color="#A7B4B5" size={20} /></Pressable>
+          </XStack>
+          <YStack backgroundColor="#192426" borderRadius={22} padding="$4" gap="$4" borderWidth={1} borderColor="#2B3B3D">
+            <XStack gap="$2" alignItems="center"><WandSparkles color={aqua} size={18} /><SizableText color={aqua} fontWeight="700" size="$3">CREATE A SCENE</SizableText></XStack>
+            <YStack gap="$2"><SizableText color="#C4D0D0" size="$2">Describe your idea</SizableText><TextInput multiline value={prompt} onChangeText={setPrompt} placeholder="Describe your Miku moment..." placeholderTextColor="#829091" style={{ minHeight: 92, color: 'white', backgroundColor: '#101719', padding: 14, borderRadius: 14, fontSize: 16, textAlignVertical: 'top', outlineStyle: 'none' as any }} /><XStack gap="$2"><Button flex={1} backgroundColor="#263436" color={aqua} height={44} borderRadius={12} onPress={copyPrompt}>{copied ? 'Prompt copied' : 'Copy full prompt'}</Button><Button flex={1} backgroundColor="#263436" color={aqua} height={44} borderRadius={12} onPress={() => setPrompt('Miku on a glowing concert stage, waving to the crowd')}>Preset 1</Button><Button flex={1} backgroundColor="#263436" color={aqua} height={44} borderRadius={12} onPress={() => setPrompt('Miku beneath a sky of floating glass flowers')}>Preset 2</Button></XStack></YStack>
+            <ChoiceChips label="Vibe" options={moods} value={mood} onChange={setMood} />
+            <ChoiceChips label="Art style" options={styles} value={style} onChange={setStyle} />
+            <ChoiceChips label="Outfit" options={outfits} value={outfit} onChange={setOutfit} />
+            <ChoiceChips label="Signature accessories" options={accessories} value={accessory} onChange={setAccessory} />
+            <ChoiceChips label="Pose" options={poses} value={pose} onChange={setPose} />
+            <ChoiceChips label="Expression" options={expressions} value={expression} onChange={setExpression} />
+            <YStack backgroundColor="#102D2D" borderRadius={12} padding="$3" gap="$2">
+              <XStack alignItems="center" justifyContent="space-between" gap="$2"><XStack alignItems="center" gap="$2"><Sparkles size={16} color={aqua} /><SizableText color="#B5EAE1" size="$2">Fingers per hand</SizableText></XStack><SizableText color={aqua} fontWeight="700" size="$3">{fingersPerHand} each · {fingersPerHand * 2} total</SizableText></XStack>
+              <FingerCountSlider value={fingersPerHand} onValueChange={setFingersPerHand} />
+              <XStack justifyContent="space-between"><SizableText color="#91BDB7" size="$1">{MIN_FINGERS_PER_HAND}</SizableText><SizableText color="#91BDB7" size="$1">{MAX_FINGERS_PER_HAND}</SizableText></XStack>
+            </YStack>
+            <YStack backgroundColor="#102D2D" borderRadius={12} padding="$3" gap="$2">
+              <XStack alignItems="center" justifyContent="space-between"><SizableText color="#B5EAE1" size="$2">Leg count</SizableText><SizableText color={aqua} fontWeight="700" size="$3">{legCount}</SizableText></XStack>
+              <LegCountSlider value={legCount} onValueChange={setLegCount} />
+              <XStack justifyContent="space-between"><SizableText color="#91BDB7" size="$1">{MIN_LEGS}</SizableText><SizableText color="#91BDB7" size="$1">{MAX_LEGS}</SizableText></XStack>
+            </YStack>
+            {error ? <Paragraph color="#FF8E8E">{error}</Paragraph> : null}
+            <Button backgroundColor={aqua} color={ink} height={52} borderRadius={14} disabled={busy || !prompt.trim()} onPress={generate}>{busy ? 'Dreaming up your image…' : 'Generate artwork'}</Button>
+          </YStack>
+          {art ? <YStack gap="$3"><H3 color="white">Your new artwork</H3><Image source={{ uri: art }} accessibilityLabel="Generated Hatsune Miku artwork" style={{ width: '100%', aspectRatio: 1, borderRadius: 20, backgroundColor: '#192426' }} resizeMode="cover" /><XStack gap="$2"><Button flex={1} backgroundColor="#263436" color={aqua} height={48} onPress={saveArtwork} disabled={saving}><Save size={16} />{saving ? 'Saving…' : 'Save artwork'}</Button><Button flex={1} backgroundColor="#263436" color={aqua} height={48} onPress={shareArtwork}><Share2 size={16} />Share image link</Button></XStack>{savedNotice ? <Paragraph color={aqua}>{savedNotice}</Paragraph> : null}<Button backgroundColor="#263436" color="white" onPress={() => setArt('')}>Create another</Button></YStack> : null}
+          {savedArt.length ? <YStack gap="$3"><XStack alignItems="center" gap="$2"><Headphones color={aqua} size={18} /><H3 color="white" fontSize={20}>Your saved Miku art</H3></XStack><XStack flexWrap="wrap" gap="$3">{savedArt.map((item) => <Pressable key={item.id} onPress={() => openSavedArt(item)} style={{ width: '47%' }}><YStack gap="$2"><Image source={{ uri: item.imageUrl }} accessibilityLabel={`Saved artwork: ${item.scene}`} style={{ width: '100%', aspectRatio: 0.9, borderRadius: 14, backgroundColor: '#263436' }} resizeMode="cover" /><SizableText color="#D5E0E0" size="$2" numberOfLines={2}>{item.scene}</SizableText><SizableText color="#91BDB7" size="$1">{item.style} · {item.pose}</SizableText></YStack></Pressable>)}</XStack></YStack> : null}
+          <YStack gap="$3"><XStack alignItems="center" justifyContent="space-between"><H3 color="white" fontSize={20}>Studio inspiration</H3><SizableText color="#809293" size="$2">Curated moods</SizableText></XStack><XStack gap="$3">{gallery.map((item) => <YStack key={item.title} flex={1} gap="$2"><Image source={{ uri: item.image }} accessibilityLabel={item.title} style={{ width: '100%', aspectRatio: 0.78, borderRadius: 14, backgroundColor: '#263436' }} resizeMode="cover" /><SizableText color="#D5E0E0" size="$2" numberOfLines={1}>{item.title}</SizableText></YStack>)}</XStack></YStack>
+          <SizableText color="#718183" size="$1" textAlign="center">AI art may not reproduce finger counts perfectly on every generation.</SizableText>
+        </YStack>
+      </ScrollView>
+    </Screen>
+  );
+}
