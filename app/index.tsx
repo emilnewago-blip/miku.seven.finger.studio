@@ -20,15 +20,17 @@ const outfits = ['Classic teal idol', 'Future streetwear', 'Starlight concert', 
 const accessories = ['Headset + red accent', 'Twin-tail ribbons', 'Holographic hair clips', 'Leek microphone', 'Star hair pins'];
 const poses = ['Confident stage wave', 'Singing into a mic', 'Peace sign pose', 'Dynamic dance step', 'Synth performance'];
 const expressions = ['Bright smile', 'Wink', 'Focused performer', 'Playful grin', 'Serene'];
+const eyeShapes = ['Soft rounded', 'Large sparkling', 'Confident sharp', 'Gentle downturned', 'Playful crescent'];
+const hairstyles = ['Classic aqua twin tails', 'High twin tails', 'Low twin tails', 'Side ponytail', 'Loose flowing hair'];
 const gallery = [
   { title: 'Neon daydream', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900&q=85' },
   { title: 'Future stage', image: 'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=900&q=85' },
   { title: 'Midnight city', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900&q=85&sat=-25' },
 ];
 
-function buildImagePrompt(scene: string, mood: string, fingersPerHand: number, legCount: number, style: string, outfit: string, accessory: string, pose: string, expression: string) {
+function buildImagePrompt(scene: string, mood: string, fingersPerHand: number, legCount: number, style: string, outfit: string, accessory: string, pose: string, expression: string, eyeShape: string, hairstyle: string) {
   const total = fingersPerHand * 2;
-  return `Create original, age-appropriate anime fan art of Hatsune Miku. Scene: ${scene}. Art direction: ${mood}; rendering style: ${style}. Outfit: ${outfit}, tasteful fully clothed stagewear with an opaque base outfit. If a translucent cape is selected, keep translucency limited to the outer cape only; the cape must be layered over the fully opaque outfit and must not reveal the body or undergarments. Signature accessories: ${accessory}, retain her aqua twin tails and recognizable Vocaloid headset aesthetic. Pose: ${pose}. Facial expression: ${expression}. Vivid cinematic lighting, expressive composition, high detail. CRITICAL ANATOMY REQUIREMENT: Every visible hand must have exactly ${fingersPerHand} distinct fingers, ${fingersPerHand} on each hand, ${total} total across both hands, separated and countable. Show exactly ${legCount} clearly visible legs. Do not hide or crop the requested limbs.`;
+  return `Create original, age-appropriate anime fan art of Hatsune Miku. Scene: ${scene}. Art direction: ${mood}; rendering style: ${style}. Outfit: ${outfit}, tasteful fully clothed stagewear with an opaque base outfit. If a translucent cape is selected, keep translucency limited to the outer cape only; the cape must be layered over the fully opaque outfit and must not reveal the body or undergarments. Hairstyle: ${hairstyle}, preserving her signature aqua color. Eye shape: ${eyeShape}. Signature accessories: ${accessory}, retain her recognizable Vocaloid headset aesthetic. Pose: ${pose}. Facial expression: ${expression}. Vivid cinematic lighting, expressive composition, high detail. CRITICAL ANATOMY REQUIREMENT: Every visible hand must have exactly ${fingersPerHand} distinct fingers, ${fingersPerHand} on each hand, ${total} total across both hands, separated and countable. Show exactly ${legCount} clearly visible legs. Do not hide or crop the requested limbs.`;
 }
 
 function ChoiceChips({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (value: string) => void }) {
@@ -80,6 +82,8 @@ export default function Home() {
   const [accessory, setAccessory] = useState(accessories[0]);
   const [pose, setPose] = useState(poses[0]);
   const [expression, setExpression] = useState(expressions[0]);
+  const [eyeShape, setEyeShape] = useState(eyeShapes[0]);
+  const [hairstyle, setHairstyle] = useState(hairstyles[0]);
   const [fingersPerHand, setFingersPerHand] = useState(7);
   const [legCount, setLegCount] = useState(2);
   const [busy, setBusy] = useState(false);
@@ -131,7 +135,7 @@ export default function Home() {
   const generate = async () => {
     Keyboard.dismiss();
     setBusy(true); setError('');
-    const promptText = buildImagePrompt(prompt, mood, fingersPerHand, legCount, style, outfit, accessory, pose, expression);
+    const promptText = buildImagePrompt(prompt, mood, fingersPerHand, legCount, style, outfit, accessory, pose, expression, eyeShape, hairstyle);
     try {
       const result = await blink.ai.generateImage({ prompt: promptText });
       setArt(result.data?.[0]?.url ?? '');
@@ -143,7 +147,7 @@ export default function Home() {
 
   const copyPrompt = async () => {
     try {
-      await Clipboard.setStringAsync(buildImagePrompt(prompt, mood, fingersPerHand, legCount, style, outfit, accessory, pose, expression));
+      await Clipboard.setStringAsync(buildImagePrompt(prompt, mood, fingersPerHand, legCount, style, outfit, accessory, pose, expression, eyeShape, hairstyle));
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch (e) {
@@ -240,6 +244,8 @@ export default function Home() {
             <ChoiceChips label="Art style" options={styles} value={style} onChange={setStyle} />
             <ChoiceChips label="Outfit" options={outfits} value={outfit} onChange={setOutfit} />
             <ChoiceChips label="Signature accessories" options={accessories} value={accessory} onChange={setAccessory} />
+            <ChoiceChips label="Hairstyle" options={hairstyles} value={hairstyle} onChange={setHairstyle} />
+            <ChoiceChips label="Eye shape" options={eyeShapes} value={eyeShape} onChange={setEyeShape} />
             <ChoiceChips label="Pose" options={poses} value={pose} onChange={setPose} />
             <ChoiceChips label="Expression" options={expressions} value={expression} onChange={setExpression} />
             <YStack backgroundColor="#102D2D" borderRadius={12} padding="$3" gap="$2">
