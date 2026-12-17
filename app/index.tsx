@@ -14,6 +14,8 @@ const MIN_FINGERS_PER_HAND = 1;
 const MAX_FINGERS_PER_HAND = 12;
 const MIN_LEGS = 1;
 const MAX_LEGS = 8;
+const MIN_ARMS = 1;
+const MAX_ARMS = 8;
 const moods = ['Dreamy', 'Cyberpunk', 'Soft anime', 'Concert'];
 const styles = ['Polished anime', 'Watercolor', 'Pixel art', 'Cel-shaded', 'Dreamy illustration'];
 const outfits = ['Classic teal idol', 'Future streetwear', 'Starlight concert', 'Pastel magical girl', 'Winter stage look', 'Opaque stagewear + translucent outer cape'];
@@ -28,9 +30,9 @@ const gallery = [
   { title: 'Midnight city', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900&q=85&sat=-25' },
 ];
 
-function buildImagePrompt(scene: string, mood: string, fingersPerHand: number, legCount: number, style: string, outfit: string, accessory: string, pose: string, expression: string, eyeShape: string, hairstyle: string) {
+function buildImagePrompt(scene: string, mood: string, fingersPerHand: number, armCount: number, legCount: number, style: string, outfit: string, accessory: string, pose: string, expression: string, eyeShape: string, hairstyle: string) {
   const total = fingersPerHand * 2;
-  return `Create original, age-appropriate anime fan art of Hatsune Miku. Scene: ${scene}. Art direction: ${mood}; rendering style: ${style}. Outfit: ${outfit}, tasteful fully clothed stagewear with an opaque base outfit. If a translucent cape is selected, keep translucency limited to the outer cape only; the cape must be layered over the fully opaque outfit and must not reveal the body or undergarments. Hairstyle: ${hairstyle}, preserving her signature aqua color. Eye shape: ${eyeShape}. Signature accessories: ${accessory}, retain her recognizable Vocaloid headset aesthetic. Pose: ${pose}. Facial expression: ${expression}. Vivid cinematic lighting, expressive composition, high detail. CRITICAL ANATOMY REQUIREMENT: Every visible hand must have exactly ${fingersPerHand} distinct fingers, ${fingersPerHand} on each hand, ${total} total across both hands, separated and countable. Show exactly ${legCount} clearly visible legs. Do not hide or crop the requested limbs.`;
+  return `Create original, age-appropriate anime fan art of Hatsune Miku. Scene: ${scene}. Art direction: ${mood}; rendering style: ${style}. Outfit: ${outfit}, tasteful fully clothed stagewear with an opaque base outfit. If a translucent cape is selected, keep translucency limited to the outer cape only; the cape must be layered over the fully opaque outfit and must not reveal the body or undergarments. Hairstyle: ${hairstyle}, preserving her signature aqua color. Eye shape: ${eyeShape}. Signature accessories: ${accessory}, retain her recognizable Vocaloid headset aesthetic. Pose: ${pose}. Facial expression: ${expression}. Vivid cinematic lighting, expressive composition, high detail. CRITICAL ANATOMY REQUIREMENT: Show exactly ${armCount} clearly visible arms and ${legCount} clearly visible legs. Every visible hand must have exactly ${fingersPerHand} distinct fingers, ${fingersPerHand} on each hand, ${total} total across both hands, separated and countable. Do not hide or crop the requested limbs.`;
 }
 
 function ChoiceChips({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (value: string) => void }) {
@@ -66,6 +68,18 @@ function LegCountSlider({ value, onValueChange }: { value: number; onValueChange
   return <Slider min={MIN_LEGS} max={MAX_LEGS} step={1} value={[value]} onValueChange={(values) => onValueChange(Math.round(values[0] ?? value))} accessibilityLabel="Set number of legs" />;
 }
 
+function ArmCountSlider({ value, onValueChange }: { value: number; onValueChange: (value: number) => void }) {
+  if (Platform.OS === 'web') {
+    return createElement('input', {
+      type: 'range', min: MIN_ARMS, max: MAX_ARMS, step: 1, value,
+      'aria-label': 'Set number of arms',
+      onChange: (event: React.ChangeEvent<HTMLInputElement>) => onValueChange(Number(event.currentTarget.value)),
+      style: { width: '100%', height: 32, accentColor: aqua, cursor: 'pointer', background: 'transparent' },
+    });
+  }
+  return <Slider min={MIN_ARMS} max={MAX_ARMS} step={1} value={[value]} onValueChange={(values) => onValueChange(Math.round(values[0] ?? value))} accessibilityLabel="Set number of arms" />;
+}
+
 export default function Home() {
   const [user, setUser] = useState<any>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
@@ -85,6 +99,7 @@ export default function Home() {
   const [eyeShape, setEyeShape] = useState(eyeShapes[0]);
   const [hairstyle, setHairstyle] = useState(hairstyles[0]);
   const [fingersPerHand, setFingersPerHand] = useState(7);
+  const [armCount, setArmCount] = useState(2);
   const [legCount, setLegCount] = useState(2);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -135,7 +150,7 @@ export default function Home() {
   const generate = async () => {
     Keyboard.dismiss();
     setBusy(true); setError('');
-    const promptText = buildImagePrompt(prompt, mood, fingersPerHand, legCount, style, outfit, accessory, pose, expression, eyeShape, hairstyle);
+    const promptText = buildImagePrompt(prompt, mood, fingersPerHand, armCount, legCount, style, outfit, accessory, pose, expression, eyeShape, hairstyle);
     try {
       const result = await blink.ai.generateImage({ prompt: promptText });
       setArt(result.data?.[0]?.url ?? '');
@@ -147,7 +162,7 @@ export default function Home() {
 
   const copyPrompt = async () => {
     try {
-      await Clipboard.setStringAsync(buildImagePrompt(prompt, mood, fingersPerHand, legCount, style, outfit, accessory, pose, expression, eyeShape, hairstyle));
+      await Clipboard.setStringAsync(buildImagePrompt(prompt, mood, fingersPerHand, armCount, legCount, style, outfit, accessory, pose, expression, eyeShape, hairstyle));
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch (e) {
@@ -256,6 +271,11 @@ export default function Home() {
               <XStack alignItems="center" justifyContent="space-between" gap="$2"><XStack alignItems="center" gap="$2"><Sparkles size={16} color={aqua} /><SizableText color="#B5EAE1" size="$2">Fingers per hand</SizableText></XStack><SizableText color={aqua} fontWeight="700" size="$3">{fingersPerHand} each · {fingersPerHand * 2} total</SizableText></XStack>
               <FingerCountSlider value={fingersPerHand} onValueChange={setFingersPerHand} />
               <XStack justifyContent="space-between"><SizableText color="#91BDB7" size="$1">{MIN_FINGERS_PER_HAND}</SizableText><SizableText color="#91BDB7" size="$1">{MAX_FINGERS_PER_HAND}</SizableText></XStack>
+            </YStack>
+            <YStack backgroundColor="#102D2D" borderRadius={12} padding="$3" gap="$2">
+              <XStack alignItems="center" justifyContent="space-between"><SizableText color="#B5EAE1" size="$2">Arm count</SizableText><SizableText color={aqua} fontWeight="700" size="$3">{armCount}</SizableText></XStack>
+              <ArmCountSlider value={armCount} onValueChange={setArmCount} />
+              <XStack justifyContent="space-between"><SizableText color="#91BDB7" size="$1">{MIN_ARMS}</SizableText><SizableText color="#91BDB7" size="$1">{MAX_ARMS}</SizableText></XStack>
             </YStack>
             <YStack backgroundColor="#102D2D" borderRadius={12} padding="$3" gap="$2">
               <XStack alignItems="center" justifyContent="space-between"><SizableText color="#B5EAE1" size="$2">Leg count</SizableText><SizableText color={aqua} fontWeight="700" size="$3">{legCount}</SizableText></XStack>
