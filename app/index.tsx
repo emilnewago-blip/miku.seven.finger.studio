@@ -170,6 +170,8 @@ export default function Home() {
         accessories: accessory,
         pose,
         expression,
+        eyeShape,
+        hairstyle,
         createdAt: new Date().toISOString(),
       });
       setSavedArt((items) => [row, ...items.filter((item) => item.id !== row.id)]);
@@ -204,6 +206,8 @@ export default function Home() {
     setAccessory(item.accessories);
     setPose(item.pose);
     setExpression(item.expression);
+    setEyeShape(item.eyeShape);
+    setHairstyle(item.hairstyle);
     setSavedNotice('Loaded from your collection.');
   };
 

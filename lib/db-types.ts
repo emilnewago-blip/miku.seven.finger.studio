@@ -11,6 +11,8 @@ export type SavedArtRow = {
   accessories: string
   pose: string
   expression: string
+  eyeShape: string
+  hairstyle: string
   createdAt: string
 }
 
