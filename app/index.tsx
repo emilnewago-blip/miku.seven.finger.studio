@@ -21,12 +21,13 @@ const MAX_FEATURE_AMOUNT = 100;
 const moods = ['Dreamy', 'Cyberpunk', 'Soft anime', 'Concert'];
 const styles = ['Polished anime', 'Watercolor', 'Pixel art', 'Cel-shaded', 'Dreamy illustration'];
 const outfits = ['Classic teal idol', 'Future streetwear', 'Starlight concert', 'Pastel magical girl', 'Winter stage look', 'Opaque stagewear + translucent outer cape'];
+const footwear = ['Her usual boots (footcovered)', 'Bare feet', 'White performance sneakers', 'Platform stage boots', 'Futuristic heeled boots'];
 const accessories = ['Headset + red accent', 'Twin-tail ribbons', 'Holographic hair clips', 'Leek microphone', 'Star hair pins'];
 const poses = ['Confident stage wave', 'Singing into a mic', 'Peace sign pose', 'Dynamic dance step', 'Synth performance'];
 const expressions = ['Bright smile', 'Wink', 'Focused performer', 'Playful grin', 'Serene'];
 const eyeShapes = ['Soft rounded', 'Large sparkling', 'Confident sharp', 'Gentle downturned', 'Playful crescent'];
 const hairstyles = ['Classic aqua twin tails', 'High twin tails', 'Low twin tails', 'Side ponytail', 'Loose flowing hair'];
-type FeatureAmounts = {
+type BodyPartCounts = {
   eye: number;
   toe: number;
   hand: number;
@@ -37,16 +38,16 @@ type FeatureAmounts = {
   chin: number;
   thumb: number;
 };
-const featureAmountOptions: Array<{ key: keyof FeatureAmounts; label: string }> = [
-  { key: 'eye', label: 'Eye detail' },
-  { key: 'toe', label: 'Toe detail' },
-  { key: 'hand', label: 'Hand detail' },
-  { key: 'head', label: 'Head detail' },
-  { key: 'mouth', label: 'Mouth detail' },
-  { key: 'nose', label: 'Nose detail' },
-  { key: 'ear', label: 'Ear detail' },
-  { key: 'chin', label: 'Chin detail' },
-  { key: 'thumb', label: 'Thumb detail' },
+const bodyPartCountOptions: Array<{ key: keyof BodyPartCounts; label: string; min: number; max: number }> = [
+  { key: 'eye', label: 'Eyes', min: 0, max: 12 },
+  { key: 'toe', label: 'Toes', min: 0, max: 20 },
+  { key: 'hand', label: 'Hands', min: 0, max: 8 },
+  { key: 'head', label: 'Heads', min: 0, max: 6 },
+  { key: 'mouth', label: 'Mouths', min: 0, max: 6 },
+  { key: 'nose', label: 'Noses', min: 0, max: 6 },
+  { key: 'ear', label: 'Ears', min: 0, max: 12 },
+  { key: 'chin', label: 'Chins', min: 0, max: 6 },
+  { key: 'thumb', label: 'Thumbs', min: 0, max: 12 },
 ];
 const gallery = [
   { title: 'Neon daydream', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900&q=85' },
@@ -54,9 +55,9 @@ const gallery = [
   { title: 'Midnight city', image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900&q=85&sat=-25' },
 ];
 
-function buildImagePrompt(scene: string, mood: string, fingersPerHand: number, armCount: number, legCount: number, style: string, outfit: string, accessory: string, pose: string, expression: string, eyeShape: string, hairstyle: string, featureAmounts: FeatureAmounts) {
+function buildImagePrompt(scene: string, mood: string, fingersPerHand: number, armCount: number, legCount: number, style: string, outfit: string, accessory: string, pose: string, expression: string, eyeShape: string, hairstyle: string, selectedFootwear: string, bodyPartCounts: BodyPartCounts) {
   const total = fingersPerHand * 2;
-  return `Create original, age-appropriate anime fan art of Hatsune Miku. Scene: ${scene}. Art direction: ${mood}; rendering style: ${style}. Outfit: ${outfit}, tasteful fully clothed stagewear with an opaque base outfit. If a translucent cape is selected, keep translucency limited to the outer cape only; the cape must be layered over the fully opaque outfit and must not reveal the body or undergarments. Hairstyle: ${hairstyle}, preserving her signature aqua color. Eye shape: ${eyeShape}. Feature detail levels: eyes ${featureAmounts.eye}%, toes ${featureAmounts.toe}%, hands ${featureAmounts.hand}%, head ${featureAmounts.head}%, mouth ${featureAmounts.mouth}%, nose ${featureAmounts.nose}%, ears ${featureAmounts.ear}%, chin ${featureAmounts.chin}%, thumbs ${featureAmounts.thumb}%. Signature accessories: ${accessory}, retain her recognizable Vocaloid headset aesthetic. Pose: ${pose}. Facial expression: ${expression}. Vivid cinematic lighting, expressive composition, high detail. CRITICAL ANATOMY REQUIREMENT: Show exactly ${armCount} clearly visible arms and ${legCount} clearly visible legs. Every visible hand must have exactly ${fingersPerHand} distinct fingers, ${fingersPerHand} on each hand, ${total} total across both hands, separated and countable. Do not hide or crop the requested limbs.`;
+  return `Create original, age-appropriate anime fan art of Hatsune Miku. Scene: ${scene}. Art direction: ${mood}; rendering style: ${style}. Outfit: ${outfit}, tasteful fully clothed stagewear with an opaque base outfit. If a translucent cape is selected, keep translucency limited to the outer cape only; the cape must be layered over the fully opaque outfit and must not reveal the body or undergarments. Hairstyle: ${hairstyle}, preserving her signature aqua color. Eye shape: ${eyeShape}. Footwear: ${selectedFootwear}. Body-part counts: exactly ${bodyPartCounts.eye} eyes, ${bodyPartCounts.toe} toes, ${bodyPartCounts.hand} hands, ${bodyPartCounts.head} heads, ${bodyPartCounts.mouth} mouths, ${bodyPartCounts.nose} noses, ${bodyPartCounts.ear} ears, ${bodyPartCounts.chin} chins, and ${bodyPartCounts.thumb} thumbs. Signature accessories: ${accessory}, retain her recognizable Vocaloid headset aesthetic. Pose: ${pose}. Facial expression: ${expression}. Vivid cinematic lighting, expressive composition, high detail. CRITICAL ANATOMY REQUIREMENT: Show exactly ${armCount} clearly visible arms and ${legCount} clearly visible legs. Every visible hand must have exactly ${fingersPerHand} distinct fingers, ${fingersPerHand} on each hand, ${total} total across both hands, separated and countable. Do not hide or crop the requested limbs.`;
 }
 
 function ChoiceChips({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (value: string) => void }) {
@@ -104,16 +105,16 @@ function ArmCountSlider({ value, onValueChange }: { value: number; onValueChange
   return <Slider min={MIN_ARMS} max={MAX_ARMS} step={1} value={[value]} onValueChange={(values) => onValueChange(Math.round(values[0] ?? value))} accessibilityLabel="Set number of arms" />;
 }
 
-function FeatureAmountSlider({ label, value, onValueChange }: { label: string; value: number; onValueChange: (value: number) => void }) {
+function BodyPartCountSlider({ label, min, max, value, onValueChange }: { label: string; min: number; max: number; value: number; onValueChange: (value: number) => void }) {
   if (Platform.OS === 'web') {
     return createElement('input', {
-      type: 'range', min: MIN_FEATURE_AMOUNT, max: MAX_FEATURE_AMOUNT, step: 1, value,
+      type: 'range', min, max, step: 1, value,
       'aria-label': label,
       onChange: (event: React.ChangeEvent<HTMLInputElement>) => onValueChange(Number(event.currentTarget.value)),
       style: { width: '100%', height: 28, accentColor: aqua, cursor: 'pointer', background: 'transparent' },
     });
   }
-  return <Slider min={MIN_FEATURE_AMOUNT} max={MAX_FEATURE_AMOUNT} step={1} value={[value]} onValueChange={(values) => onValueChange(Math.round(values[0] ?? value))} accessibilityLabel={label} />;
+  return <Slider min={min} max={max} step={1} value={[value]} onValueChange={(values) => onValueChange(Math.round(values[0] ?? value))} accessibilityLabel={label} />;
 }
 
 export default function Home() {
@@ -134,10 +135,11 @@ export default function Home() {
   const [expression, setExpression] = useState(expressions[0]);
   const [eyeShape, setEyeShape] = useState(eyeShapes[0]);
   const [hairstyle, setHairstyle] = useState(hairstyles[0]);
+  const [selectedFootwear, setSelectedFootwear] = useState(footwear[0]);
   const [fingersPerHand, setFingersPerHand] = useState(7);
   const [armCount, setArmCount] = useState(2);
   const [legCount, setLegCount] = useState(2);
-  const [featureAmounts, setFeatureAmounts] = useState<FeatureAmounts>({ eye: 50, toe: 50, hand: 50, head: 50, mouth: 50, nose: 50, ear: 50, chin: 50, thumb: 50 });
+  const [bodyPartCounts, setBodyPartCounts] = useState<BodyPartCounts>({ eye: 2, toe: 10, hand: 2, head: 1, mouth: 1, nose: 1, ear: 2, chin: 1, thumb: 2 });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -187,7 +189,7 @@ export default function Home() {
   const generate = async () => {
     Keyboard.dismiss();
     setBusy(true); setError('');
-    const promptText = buildImagePrompt(prompt, mood, fingersPerHand, armCount, legCount, style, outfit, accessory, pose, expression, eyeShape, hairstyle, featureAmounts);
+    const promptText = buildImagePrompt(prompt, mood, fingersPerHand, armCount, legCount, style, outfit, accessory, pose, expression, eyeShape, hairstyle, selectedFootwear, bodyPartCounts);
     try {
       const result = await blink.ai.generateImage({ prompt: promptText });
       setArt(result.data?.[0]?.url ?? '');
@@ -199,7 +201,7 @@ export default function Home() {
 
   const copyPrompt = async () => {
     try {
-      await Clipboard.setStringAsync(buildImagePrompt(prompt, mood, fingersPerHand, armCount, legCount, style, outfit, accessory, pose, expression, eyeShape, hairstyle, featureAmounts));
+      await Clipboard.setStringAsync(buildImagePrompt(prompt, mood, fingersPerHand, armCount, legCount, style, outfit, accessory, pose, expression, eyeShape, hairstyle, selectedFootwear, bodyPartCounts));
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch (e) {
@@ -299,6 +301,7 @@ export default function Home() {
             <ChoiceChips label="Vibe" options={moods} value={mood} onChange={setMood} />
             <ChoiceChips label="Art style" options={styles} value={style} onChange={setStyle} />
             <ChoiceChips label="Outfit" options={outfits} value={outfit} onChange={setOutfit} />
+            <ChoiceChips label="Footwear" options={footwear} value={selectedFootwear} onChange={setSelectedFootwear} />
             <ChoiceChips label="Signature accessories" options={accessories} value={accessory} onChange={setAccessory} />
             <ChoiceChips label="Hairstyle" options={hairstyles} value={hairstyle} onChange={setHairstyle} />
             <ChoiceChips label="Eye shape" options={eyeShapes} value={eyeShape} onChange={setEyeShape} />
@@ -320,8 +323,8 @@ export default function Home() {
               <XStack justifyContent="space-between"><SizableText color="#91BDB7" size="$1">{MIN_LEGS}</SizableText><SizableText color="#91BDB7" size="$1">{MAX_LEGS}</SizableText></XStack>
             </YStack>
             <YStack backgroundColor="#102D2D" borderRadius={12} padding="$3" gap="$3">
-              <XStack alignItems="center" justifyContent="space-between"><SizableText color="#B5EAE1" size="$2">Feature detail</SizableText><SizableText color="#91BDB7" size="$1">0–100%</SizableText></XStack>
-              {featureAmountOptions.map(({ key, label }) => <YStack key={key} gap="$1"><XStack alignItems="center" justifyContent="space-between"><SizableText color="#B5EAE1" size="$2">{label}</SizableText><SizableText color={aqua} fontWeight="700" size="$2">{featureAmounts[key]}%</SizableText></XStack><FeatureAmountSlider label={label} value={featureAmounts[key]} onValueChange={(value) => setFeatureAmounts((current) => ({ ...current, [key]: value }))} /></YStack>)}
+              <XStack alignItems="center" justifyContent="space-between"><SizableText color="#B5EAE1" size="$2">Body-part counts</SizableText><SizableText color="#91BDB7" size="$1">Choose exact totals</SizableText></XStack>
+              {bodyPartCountOptions.map(({ key, label, min, max }) => <YStack key={key} gap="$1"><XStack alignItems="center" justifyContent="space-between"><SizableText color="#B5EAE1" size="$2">{label}</SizableText><SizableText color={aqua} fontWeight="700" size="$2">{bodyPartCounts[key]}</SizableText></XStack><BodyPartCountSlider label={`Set ${label.toLowerCase()} count`} min={min} max={max} value={bodyPartCounts[key]} onValueChange={(value) => setBodyPartCounts((current) => ({ ...current, [key]: value }))} /><XStack justifyContent="space-between"><SizableText color="#91BDB7" size="$1">{min}</SizableText><SizableText color="#91BDB7" size="$1">{max}</SizableText></XStack></YStack>)}
             </YStack>
             {error ? <Paragraph color="#FF8E8E">{error}</Paragraph> : null}
             <Button backgroundColor={aqua} color={ink} height={52} borderRadius={14} disabled={busy || !prompt.trim()} onPress={generate}>{busy ? 'Dreaming up your image…' : 'Generate artwork'}</Button>
