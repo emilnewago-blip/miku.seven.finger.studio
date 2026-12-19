@@ -19,7 +19,30 @@ const MAX_ARMS = 8;
 const MIN_FEATURE_AMOUNT = 0;
 const MAX_FEATURE_AMOUNT = 100;
 const moods = ['Dreamy', 'Cyberpunk', 'Soft anime', 'Concert'];
-const styles = ['Polished anime', 'Watercolor', 'Pixel art', 'Cel-shaded', 'Dreamy illustration'];
+const styles = [
+  'Polished anime',
+  'Watercolor storybook',
+  'Pixel art sprite',
+  'Cel-shaded comic',
+  'Dreamy illustration',
+  'Art nouveau poster',
+  'Oil painting portrait',
+  '3D cinematic render',
+  'Stop-motion clay figure',
+  'Editorial fashion illustration',
+];
+const styleDirections: Record<string, string> = {
+  'Polished anime': 'clean expressive anime linework, luminous eyes, and polished cel-rendered color',
+  'Watercolor storybook': 'visible watercolor washes, soft paper texture, loose pigment edges, and storybook charm',
+  'Pixel art sprite': 'crisp low-resolution pixel clusters, limited palette, readable sprite silhouette, and intentional dithering',
+  'Cel-shaded comic': 'bold ink contours, graphic halftone shadows, punchy comic-book color blocks, and dynamic framing',
+  'Dreamy illustration': 'soft colored-pencil and gouache textures, hazy edges, delicate details, and an atmospheric illustrated finish',
+  'Art nouveau poster': 'ornamental flowing curves, botanical framing, elegant poster typography shapes without readable text, and jewel-tone flat color',
+  'Oil painting portrait': 'rich oil-paint brushwork, layered impasto, museum portrait lighting, and a textured canvas surface',
+  '3D cinematic render': 'high-quality stylized 3D character modeling, physically based materials, cinematic depth of field, and studio lighting',
+  'Stop-motion clay figure': 'handmade clay character sculpting, tactile fingerprints, miniature stage lighting, and a charming stop-motion film look',
+  'Editorial fashion illustration': 'sophisticated fashion illustration, elongated gesture, ink-and-marker accents, fabric-focused detail, and a luxury magazine composition',
+};
 const outfits = ['Classic teal idol', 'Future streetwear', 'Starlight concert', 'Pastel magical girl', 'Winter stage look', 'Opaque stagewear + translucent outer cape'];
 const footwear = ['Her usual boots (footcovered)', 'Bare feet', 'White performance sneakers', 'Platform stage boots', 'Futuristic heeled boots'];
 const accessories = ['Headset + red accent', 'Twin-tail ribbons', 'Holographic hair clips', 'Leek microphone', 'Star hair pins'];
@@ -57,7 +80,8 @@ const gallery = [
 
 function buildImagePrompt(scene: string, mood: string, fingersPerHand: number, armCount: number, legCount: number, style: string, outfit: string, accessory: string, pose: string, expression: string, eyeShape: string, hairstyle: string, selectedFootwear: string, bodyPartCounts: BodyPartCounts) {
   const total = fingersPerHand * 2;
-  return `Create original, age-appropriate anime fan art of Hatsune Miku. Scene: ${scene}. Art direction: ${mood}; rendering style: ${style}. Outfit: ${outfit}, tasteful fully clothed stagewear with an opaque base outfit. If a translucent cape is selected, keep translucency limited to the outer cape only; the cape must be layered over the fully opaque outfit and must not reveal the body or undergarments. Hairstyle: ${hairstyle}, preserving her signature aqua color. Eye shape: ${eyeShape}. Footwear: ${selectedFootwear}. Body-part counts: exactly ${bodyPartCounts.eye} eyes, ${bodyPartCounts.toe} toes, ${bodyPartCounts.hand} hands, ${bodyPartCounts.head} heads, ${bodyPartCounts.mouth} mouths, ${bodyPartCounts.nose} noses, ${bodyPartCounts.ear} ears, ${bodyPartCounts.chin} chins, and ${bodyPartCounts.thumb} thumbs. Signature accessories: ${accessory}, retain her recognizable Vocaloid headset aesthetic. Pose: ${pose}. Facial expression: ${expression}. Vivid cinematic lighting, expressive composition, high detail. CRITICAL ANATOMY REQUIREMENT: Show exactly ${armCount} clearly visible arms and ${legCount} clearly visible legs. Every visible hand must have exactly ${fingersPerHand} distinct fingers, ${fingersPerHand} on each hand, ${total} total across both hands, separated and countable. Do not hide or crop the requested limbs.`;
+  const visualDirection = styleDirections[style] ?? style;
+  return `Create original, age-appropriate Hatsune Miku fan art, not a copy of any existing artwork. Scene: ${scene}. Art direction: ${mood}; selected art style: ${style}. Visual treatment: ${visualDirection}. Let the selected art style control the entire image, including line quality, materials, lighting, texture, and composition; do not default to anime unless the selected style is Polished anime. Keep Miku recognizable through her signature aqua twin-tail hair, Vocaloid-inspired headset aesthetic, and teal-and-black color language. Outfit: ${outfit}, tasteful fully clothed stagewear with an opaque base outfit. If a translucent cape is selected, keep translucency limited to the outer cape only; the cape must be layered over the fully opaque outfit and must not reveal the body or undergarments. Hairstyle: ${hairstyle}, preserving her signature aqua color. Eye shape: ${eyeShape}. Footwear: ${selectedFootwear}. Body-part counts: exactly ${bodyPartCounts.eye} eyes, ${bodyPartCounts.toe} toes, ${bodyPartCounts.hand} hands, ${bodyPartCounts.head} heads, ${bodyPartCounts.mouth} mouths, ${bodyPartCounts.nose} noses, ${bodyPartCounts.ear} ears, ${bodyPartCounts.chin} chins, and ${bodyPartCounts.thumb} thumbs. Signature accessories: ${accessory}. Pose: ${pose}. Facial expression: ${expression}. Make the result visually coherent while honoring the requested anatomy. CRITICAL ANATOMY REQUIREMENT: Show exactly ${armCount} clearly visible arms and ${legCount} clearly visible legs. Every visible hand must have exactly ${fingersPerHand} distinct fingers, ${fingersPerHand} on each hand, ${total} total across both hands, separated and countable. Do not hide or crop the requested limbs.`;
 }
 
 function ChoiceChips({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (value: string) => void }) {
