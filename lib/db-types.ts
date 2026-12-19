@@ -14,6 +14,8 @@ export type SavedArtRow = {
   eyeShape: string
   hairstyle: string
   createdAt: string
+  isPublic: boolean
+  publishedAt: string | null
 }
 
 export type UsersRow = {
