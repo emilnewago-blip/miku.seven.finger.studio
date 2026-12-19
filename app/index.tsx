@@ -88,6 +88,35 @@ function ChoiceChips({ label, options, value, onChange }: { label: string; optio
   return <YStack gap="$2"><SizableText color="#C4D0D0" size="$2">{label}</SizableText><XStack flexWrap="wrap" gap="$2">{options.map((option) => <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: value === option }} onPress={() => onChange(option)} style={{ paddingHorizontal: 12, paddingVertical: 10, minHeight: 42, justifyContent: 'center', borderRadius: 22, backgroundColor: value === option ? aqua : '#263436' }}><SizableText color={value === option ? ink : '#D8E0E0'} size="$2" fontWeight="600">{option}</SizableText></Pressable>)}</XStack></YStack>;
 }
 
+function LivePromptPreview({ scene, mood, style, outfit, footwearChoice, accessory, hairstyle, eyeShape, pose, expression, fingersPerHand, armCount, legCount, bodyPartCounts, promptText }: { scene: string; mood: string; style: string; outfit: string; footwearChoice: string; accessory: string; hairstyle: string; eyeShape: string; pose: string; expression: string; fingersPerHand: number; armCount: number; legCount: number; bodyPartCounts: BodyPartCounts; promptText: string }) {
+  const countSummary = Object.entries(bodyPartCounts).map(([part, count]) => `${part} ${count}`).join(' · ');
+
+  return (
+    <YStack backgroundColor="#0E2425" borderRadius={16} padding="$3" gap="$3" borderWidth={1} borderColor="#2B7772">
+      <XStack alignItems="center" justifyContent="space-between" gap="$2">
+        <XStack alignItems="center" gap="$2"><Sparkles size={16} color={aqua} /><SizableText color={aqua} fontWeight="700" size="$3">LIVE PREVIEW</SizableText></XStack>
+        <SizableText color="#91BDB7" size="$1">No credits used</SizableText>
+      </XStack>
+      <YStack gap="$1">
+        <SizableText color="white" size="$4" fontWeight="700">{style}</SizableText>
+        <SizableText color="#B5EAE1" size="$2">{scene || 'Describe your idea above to see it here.'}</SizableText>
+      </YStack>
+      <XStack flexWrap="wrap" gap="$2">
+        {[mood, outfit, footwearChoice, accessory, hairstyle, eyeShape, pose, expression].map((item) => <YStack key={item} backgroundColor="#183638" borderRadius={18} paddingHorizontal="$2" paddingVertical="$1"><SizableText color="#D8F4EF" size="$1">{item}</SizableText></YStack>)}
+      </XStack>
+      <YStack backgroundColor="#102D2D" borderRadius={12} padding="$2" gap="$1">
+        <SizableText color="#B5EAE1" size="$2" fontWeight="700">Anatomy brief</SizableText>
+        <SizableText color={aqua} size="$2">{armCount} arms · {legCount} legs · {fingersPerHand} fingers per hand · {fingersPerHand * 2} total fingers</SizableText>
+        <SizableText color="#91BDB7" size="$1">{countSummary}</SizableText>
+      </YStack>
+      <YStack gap="$1">
+        <SizableText color="#91BDB7" size="$1" fontWeight="700">PROMPT SENT TO THE IMAGE MODEL</SizableText>
+        <SizableText color="#C4D0D0" size="$2" numberOfLines={4}>{promptText}</SizableText>
+      </YStack>
+    </YStack>
+  );
+}
+
 function FingerCountSlider({ value, onValueChange }: { value: number; onValueChange: (value: number) => void }) {
   if (Platform.OS === 'web') {
     return createElement('input', {
@@ -173,6 +202,7 @@ export default function Home() {
   const [savedNotice, setSavedNotice] = useState('');
 
   const savedArtTable = blink.db.table<SavedArtRow>('saved_art');
+  const livePrompt = buildImagePrompt(prompt, mood, fingersPerHand, armCount, legCount, style, outfit, accessory, pose, expression, eyeShape, hairstyle, selectedFootwear, bodyPartCounts);
 
   useEffect(() => blink.auth.onAuthStateChanged((state) => {
     setUser(state.user);
@@ -350,6 +380,7 @@ export default function Home() {
               <XStack alignItems="center" justifyContent="space-between"><SizableText color="#B5EAE1" size="$2">Body-part counts</SizableText><SizableText color="#91BDB7" size="$1">Choose exact totals</SizableText></XStack>
               {bodyPartCountOptions.map(({ key, label, min, max }) => <YStack key={key} gap="$1"><XStack alignItems="center" justifyContent="space-between"><SizableText color="#B5EAE1" size="$2">{label}</SizableText><SizableText color={aqua} fontWeight="700" size="$2">{bodyPartCounts[key]}</SizableText></XStack><BodyPartCountSlider label={`Set ${label.toLowerCase()} count`} min={min} max={max} value={bodyPartCounts[key]} onValueChange={(value) => setBodyPartCounts((current) => ({ ...current, [key]: value }))} /><XStack justifyContent="space-between"><SizableText color="#91BDB7" size="$1">{min}</SizableText><SizableText color="#91BDB7" size="$1">{max}</SizableText></XStack></YStack>)}
             </YStack>
+            <LivePromptPreview scene={prompt} mood={mood} style={style} outfit={outfit} footwearChoice={selectedFootwear} accessory={accessory} hairstyle={hairstyle} eyeShape={eyeShape} pose={pose} expression={expression} fingersPerHand={fingersPerHand} armCount={armCount} legCount={legCount} bodyPartCounts={bodyPartCounts} promptText={livePrompt} />
             {error ? <Paragraph color="#FF8E8E">{error}</Paragraph> : null}
             <Button backgroundColor={aqua} color={ink} height={52} borderRadius={14} disabled={busy || !prompt.trim()} onPress={generate}>{busy ? 'Dreaming up your image…' : 'Generate artwork'}</Button>
           </YStack>
