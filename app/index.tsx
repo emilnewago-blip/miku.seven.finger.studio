@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, Keyboard, TextInput, Platform } from 'react-native';
+import { Image, Pressable, Keyboard, TextInput, Platform, Linking } from 'react-native';
 import { createElement } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { Button, H1, H3, Paragraph, SizableText, XStack, YStack, ScrollView, Spinner, Slider } from '@blinkdotnew/mobile-ui';
-import { Sparkles, LogOut, WandSparkles, Save, Share2, Headphones } from '@blinkdotnew/mobile-ui';
+import { Sparkles, LogOut, WandSparkles, Save, Share2, Headphones, Download } from '@blinkdotnew/mobile-ui';
 import { Screen } from '@/components/Screen';
 import { blink } from '@/lib/blink';
 import type { SavedArtRow } from '@/lib/db-types';
@@ -306,6 +306,39 @@ export default function Home() {
     }
   };
 
+  const downloadArtwork = async (imageUrl: string, title: string) => {
+    setError('');
+    try {
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        const response = await fetch(imageUrl);
+        if (!response.ok) throw new Error('The original image could not be downloaded directly.');
+        const imageBlob = await response.blob();
+        const objectUrl = URL.createObjectURL(imageBlob);
+        const safeTitle = title.trim().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 48) || 'miku-art';
+        const extension = imageBlob.type.includes('jpeg') ? 'jpg' : imageBlob.type.includes('webp') ? 'webp' : 'png';
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = `${safeTitle}.${extension}`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+        setSavedNotice('Downloaded the full-resolution original image.');
+        return;
+      }
+
+      await Linking.openURL(imageUrl);
+      setSavedNotice('Opened the full-resolution original. Use your device’s image menu to save it.');
+    } catch (e) {
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.open(imageUrl, '_blank', 'noopener,noreferrer');
+        setSavedNotice('Opened the original image in a new tab. Save it from your browser.');
+        return;
+      }
+      setError(e instanceof Error ? e.message : 'Could not open the original image.');
+    }
+  };
+
   const openSavedArt = (item: SavedArtRow) => {
     setArt(item.imageUrl);
     setPrompt(item.scene);
@@ -384,8 +417,8 @@ export default function Home() {
             {error ? <Paragraph color="#FF8E8E">{error}</Paragraph> : null}
             <Button backgroundColor={aqua} color={ink} height={52} borderRadius={14} disabled={busy || !prompt.trim()} onPress={generate}>{busy ? 'Dreaming up your image…' : 'Generate artwork'}</Button>
           </YStack>
-          {art ? <YStack gap="$3"><H3 color="white">Your new artwork</H3><Image source={{ uri: art }} accessibilityLabel="Generated Hatsune Miku artwork" style={{ width: '100%', aspectRatio: 1, borderRadius: 20, backgroundColor: '#192426' }} resizeMode="cover" /><XStack gap="$2"><Button flex={1} backgroundColor="#263436" color={aqua} height={48} onPress={saveArtwork} disabled={saving}><Save size={16} />{saving ? 'Saving…' : 'Save artwork'}</Button><Button flex={1} backgroundColor="#263436" color={aqua} height={48} onPress={shareArtwork}><Share2 size={16} />Share image link</Button></XStack>{savedNotice ? <Paragraph color={aqua}>{savedNotice}</Paragraph> : null}<Button backgroundColor="#263436" color="white" onPress={() => setArt('')}>Create another</Button></YStack> : null}
-          {savedArt.length ? <YStack gap="$3"><XStack alignItems="center" gap="$2"><Headphones color={aqua} size={18} /><H3 color="white" fontSize={20}>Your saved Miku art</H3></XStack><XStack flexWrap="wrap" gap="$3">{savedArt.map((item) => <Pressable key={item.id} onPress={() => openSavedArt(item)} style={{ width: '47%' }}><YStack gap="$2"><Image source={{ uri: item.imageUrl }} accessibilityLabel={`Saved artwork: ${item.scene}`} style={{ width: '100%', aspectRatio: 0.9, borderRadius: 14, backgroundColor: '#263436' }} resizeMode="cover" /><SizableText color="#D5E0E0" size="$2" numberOfLines={2}>{item.scene}</SizableText><SizableText color="#91BDB7" size="$1">{item.style} · {item.pose}</SizableText></YStack></Pressable>)}</XStack></YStack> : null}
+          {art ? <YStack gap="$3"><H3 color="white">Your new artwork</H3><Image source={{ uri: art }} accessibilityLabel="Generated Hatsune Miku artwork" style={{ width: '100%', aspectRatio: 1, borderRadius: 20, backgroundColor: '#192426' }} resizeMode="cover" /><XStack gap="$2"><Button flex={1} backgroundColor="#263436" color={aqua} height={48} onPress={saveArtwork} disabled={saving}><Save size={16} />{saving ? 'Saving…' : 'Save artwork'}</Button><Button flex={1} backgroundColor="#263436" color={aqua} height={48} onPress={shareArtwork}><Share2 size={16} />Share image link</Button></XStack><Button backgroundColor="#102D2D" color={aqua} height={48} onPress={() => downloadArtwork(art, prompt)}><Download size={16} />Download full-resolution original</Button>{savedNotice ? <Paragraph color={aqua}>{savedNotice}</Paragraph> : null}<Button backgroundColor="#263436" color="white" onPress={() => setArt('')}>Create another</Button></YStack> : null}
+          <YStack gap="$3"><XStack alignItems="center" gap="$2"><Headphones color={aqua} size={18} /><H3 color="white" fontSize={20}>High-resolution art gallery</H3></XStack><Paragraph color="#91BDB7">Your saved images stay at their original resolution. Download an original file or reopen its prompt.</Paragraph>{savedArt.length ? <XStack flexWrap="wrap" gap="$3">{savedArt.map((item) => <YStack key={item.id} gap="$2" style={{ width: '47%' }}><Pressable accessibilityRole="button" accessibilityLabel={`Open prompt for ${item.scene}`} onPress={() => openSavedArt(item)}><YStack gap="$2"><Image source={{ uri: item.imageUrl }} accessibilityLabel={`Saved artwork: ${item.scene}`} style={{ width: '100%', aspectRatio: 0.9, borderRadius: 14, backgroundColor: '#263436' }} resizeMode="cover" /><SizableText color="#D5E0E0" size="$2" numberOfLines={2}>{item.scene}</SizableText><SizableText color="#91BDB7" size="$1">{item.style} · {item.pose}</SizableText></YStack></Pressable><Button backgroundColor="#102D2D" color={aqua} height={44} onPress={() => downloadArtwork(item.imageUrl, item.scene)}><Download size={15} />Download original</Button></YStack>)}</XStack> : <YStack backgroundColor="#192426" borderRadius={16} padding="$4" gap="$2" alignItems="center"><SizableText color="white" fontWeight="700">Your gallery is ready</SizableText><Paragraph color="#A7B4B5" textAlign="center">Generate an image and save it to add the original-resolution file here.</Paragraph></YStack>}</YStack>
           <YStack gap="$3"><XStack alignItems="center" justifyContent="space-between"><H3 color="white" fontSize={20}>Studio inspiration</H3><SizableText color="#809293" size="$2">Curated moods</SizableText></XStack><XStack gap="$3">{gallery.map((item) => <YStack key={item.title} flex={1} gap="$2"><Image source={{ uri: item.image }} accessibilityLabel={item.title} style={{ width: '100%', aspectRatio: 0.78, borderRadius: 14, backgroundColor: '#263436' }} resizeMode="cover" /><SizableText color="#D5E0E0" size="$2" numberOfLines={1}>{item.title}</SizableText></YStack>)}</XStack></YStack>
           <SizableText color="#718183" size="$1" textAlign="center">AI art may not reproduce finger counts perfectly on every generation.</SizableText>
         </YStack>
